@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LearnPro - Online Learning Platform</title>
+    
+    <!-- ✅ CORRECT: Firebase SDK via CDN -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js"></script>
+    
+    <style>
+        /* Simple Styles */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f0f2f5; min-height: 100vh; padding: 20px; }
+        .hidden { display: none !important; }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        /* Auth Styles */
+        .auth-box {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            margin: 50px auto;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .auth-title {
+            text-align: center;
+            color: #4361ee;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .btn {
+            background: #4361ee;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn:hover { background: #3a56d4; }
+        .btn-success { background: #4CAF50; }
+        .btn-danger { background: #f44336; }
+        
+        /* Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .nav { list-style: none; }
+        .nav li { margin-bottom: 10px; }
+        .nav a {
+            display: block;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+        .nav a:hover { background: #f0f2f5; }
+        
+        /* Cards */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            font-weight: bold;
+            color: #4361ee;
+            margin-bottom: 10px;
+        }
+        
+        /* Status badges */
+        .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+        }
+        
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        
+        /* Tables */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .table th, .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .cards { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ✅ AUTH SECTION -->
+    <div id="authSection" class="container">
+        <div class="auth-box">
+            <h1 class="auth-title">LearnPro</h1>
+            <p style="text-align: center; margin-bottom: 20px;">Online Learning Platform</p>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="admin@learnpro.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="admin123" required>
+                </div>
+                
+                <button type="submit" class="btn">Sign In</button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <p>First time? Create demo accounts:</p>
+                <button onclick="createDemoAccounts()" class="btn btn-success">
+                    🚀 Setup Demo Accounts
+                </button>
+            </div>
+            
+            <div style="margin-top: 30px; padding: 15px; background: #f8f9fa; border-radius: 5px; font-size: 14px;">
+                <p><strong>Demo Credentials (after setup):</strong></p>
+                <p>👨‍💼 Admin: admin@learnpro.com / admin123</p>
+                <p>👨‍🎓 Student: student@example.com / student123</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ✅ ADMIN DASHBOARD -->
+    <div id="adminDashboard" class="hidden container">
+        <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1 style="color: #4361ee;">LearnPro Admin</h1>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span id="adminName">Admin</span>
+                    <button onclick="logout()" class="btn btn-danger">Logout</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <h3 style="margin-bottom: 20px;">Admin Menu</h3>
+                <ul class="nav">
+                    <li><a href="#" onclick="showAdminPage('overview')">📊 Overview</a></li>
+                    <li><a href="#" onclick="showAdminPage('courses')">📚 Courses</a></li>
+                    <li><a href="#" onclick="showAdminPage('students')">👥 Students</a></li>
+                    <li><a href="#" onclick="showAdminPage('payments')">💰 Payments</a></li>
+                    <li><a href="#" onclick="showAdminPage('live')">🎥 Live Classes</a></li>
+                </ul>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Overview Page -->
+                <div id="adminOverview">
+                    <h2>Dashboard Overview</h2>
+                    <div class="cards">
+                        <div class="card">
+                            <div class="card-header">Total Students</div>
+                            <h2 id="totalStudents">0</h2>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">Pending Payments</div>
+                            <h2 id="pendingPayments">0</h2>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">Active Courses</div>
+                            <h2 id="totalCourses">0</h2>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">Live Sessions</div>
+                            <h2 id="liveSessions">0</h2>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Courses Page -->
+                <div id="adminCourses" class="hidden">
+                    <h2>Manage Courses</h2>
+                    <button onclick="showCourseForm()" class="btn" style="margin-bottom: 20px;">
+                        + Create New Course
+                    </button>
+                    <div id="coursesList"></div>
+                </div>
+                
+                <!-- Students Page -->
+                <div id="adminStudents" class="hidden">
+                    <h2>Student Management</h2>
+                    <table class="table" id="studentsTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                
+                <!-- Payments Page -->
+                <div id="adminPayments" class="hidden">
+                    <h2>Payment Approvals</h2>
+                    <table class="table" id="paymentsTable">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                
+                <!-- Live Classes Page -->
+                <div id="adminLive" class="hidden">
+                    <h2>Live Teaching</h2>
+                    <div style="background: #000; border-radius: 10px; padding: 20px; margin: 20px 0;">
+                        <video id="teacherVideo" width="100%" height="400" autoplay playsinline style="background: #333;"></video>
+                        <div style="margin-top: 20px;">
+                            <button onclick="startLive()" class="btn btn-success">🎥 Start Live Class</button>
+                            <button onclick="stopLive()" class="btn btn-danger hidden">⏹️ Stop Live</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ✅ STUDENT DASHBOARD -->
+    <div id="studentDashboard" class="hidden container">
+        <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1 style="color: #4361ee;">LearnPro Student</h1>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span id="studentName">Student</span>
+                    <button onclick="logout()" class="btn btn-danger">Logout</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <!-- Student Sidebar -->
+            <div class="sidebar">
+                <h3 style="margin-bottom: 20px;">Student Menu</h3>
+                <ul class="nav">
+                    <li><a href="#" onclick="showStudentPage('mycourses')">📚 My Courses</a></li>
+                    <li><a href="#" onclick="showStudentPage('live')">🎥 Live Classes</a></li>
+                    <li><a href="#" onclick="showStudentPage('payment')">💰 Submit Payment</a></li>
+                    <li><a href="#" onclick="showStudentPage('profile')">👤 Profile</a></li>
+                </ul>
+            </div>
+            
+            <!-- Student Main Content -->
+            <div class="main-content">
+                <div id="studentMycourses">
+                    <h2>My Courses</h2>
+                    <div id="studentCoursesList" class="cards"></div>
+                </div>
+                
+                <div id="studentLive" class="hidden">
+                    <h2>Live Classes</h2>
+                    <div id="liveClassesList"></div>
+                </div>
+                
+                <div id="studentPayment" class="hidden">
+                    <h2>Submit Payment</h2>
+                    <div class="card">
+                        <div class="card-header">Payment Instructions</div>
+                        <div style="padding: 20px;">
+                            <p>1. Send money to: <strong>+1234567890</strong></p>
+                            <p>2. Amount: <strong>$49.99</strong> per course</p>
+                            <p>3. Upload proof below:</p>
+                            
+                            <form id="paymentForm" style="margin-top: 20px;">
+                                <div class="form-group">
+                                    <label>Select Course</label>
+                                    <select id="paymentCourse" class="form-control" required>
+                                        <option value="">Choose course...</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>Transaction ID</label>
+                                    <input type="text" id="transactionId" required>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>Upload Proof (Screenshot)</label>
+                                    <input type="file" id="paymentProof" accept="image/*" required>
+                                </div>
+                                
+                                <button type="submit" class="btn">Submit Payment</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="studentProfile" class="hidden">
+                    <h2>My Profile</h2>
+                    <div class="card">
+                        <div style="padding: 20px;">
+                            <p><strong>Name:</strong> <span id="profileName"></span></p>
+                            <p><strong>Email:</strong> <span id="profileEmail"></span></p>
+                            <p><strong>Status:</strong> <span id="profileStatus" class="badge badge-warning">Pending</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ✅ Course Creation Modal -->
+    <div id="courseModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div style="background: white; padding: 30px; border-radius: 10px; max-width: 500px; width: 90%;">
+            <h2>Create New Course</h2>
+            <form id="courseForm">
+                <div class="form-group">
+                    <label>Course Title</label>
+                    <input type="text" id="courseTitle" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="courseDescription" rows="3" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="courseCategory" required>
+                        <option value="">Select...</option>
+                        <option value="web-design">Web Design</option>
+                        <option value="web-dev">Web Development</option>
+                        <option value="mobile-design">Mobile App Design</option>
+                        <option value="graphic-design">Graphic Design</option>
+                        <option value="social-ads">Social Media Ads</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Price ($)</label>
+                    <input type="number" id="coursePrice" value="49.99" required>
+                </div>
+                
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button type="submit" class="btn">Save Course</button>
+                    <button type="button" onclick="hideCourseModal()" class="btn btn-danger">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // ✅ FIREBASE CONFIGURATION - YOUR CREDENTIALS
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAGoO3UmUswbUBiMMz0mozOmmau_J66UXw",
+            authDomain: "justine-e-learning.firebaseapp.com",
+            projectId: "justine-e-learning",
+            storageBucket: "justine-e-learning.firebasestorage.app",
+            messagingSenderId: "509932444030",
+            appId: "1:509932444030:web:1371c6cfd59b936849bb2f",
+            measurementId: "G-C7TKSM3VE3"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const storage = firebase.storage();
+
+        // ============================================
+        // ✅ DEMO ACCOUNT CREATION
+        // ============================================
+        window.createDemoAccounts = async function() {
+            console.log("🚀 Creating demo accounts...");
+            
+            try {
+                // Create Admin Account
+                const adminEmail = "admin@learnpro.com";
+                const adminPassword = "admin123";
+                
+                console.log("Creating admin...");
+                const adminCred = await auth.createUserWithEmailAndPassword(adminEmail, adminPassword);
+                const adminUid = adminCred.user.uid;
+                
+                await db.collection("users").doc(adminUid).set({
+                    uid: adminUid,
+                    email: adminEmail,
+                    name: "System Administrator",
+                    role: "admin",
+                    status: "active",
+                    approved: true,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                console.log("✅ Admin created");
+                
+                // Create Student Account
+                const studentEmail = "student@example.com";
+                const studentPassword = "student123";
+                
+                console.log("Creating student...");
+                await auth.signOut();
+                const studentCred = await auth.createUserWithEmailAndPassword(studentEmail, studentPassword);
+                const studentUid = studentCred.user.uid;
+                
+                await db.collection("users").doc(studentUid).set({
+                    uid: studentUid,
+                    email: studentEmail,
+                    name: "Demo Student",
+                    role: "student",
+                    phone: "+1234567890",
+                    status: "active",
+                    approved: false,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                console.log("✅ Student created");
+                
+                // Create Sample Courses (as Admin)
+                await auth.signOut();
+                await auth.signInWithEmailAndPassword(adminEmail, adminPassword);
+                
+                const courses = [
+                    {
+                        title: "Web Design Masterclass",
+                        description: "Learn HTML, CSS, and responsive design",
+                        category: "web-design",
+                        price: 49.99,
+                        lessons: 5,
+                        isActive: true
+                    },
+                    {
+                        title: "Full Stack Web Development",
+                        description: "JavaScript, React, Node.js, MongoDB",
+                        category: "web-dev",
+                        price: 59.99,
+                        lessons: 8,
+                        isActive: true
+                    },
+                    {
+                        title: "Mobile App Design",
+                        description: "UI/UX design for mobile applications",
+                        category: "mobile-design",
+                        price: 44.99,
+                        lessons: 6,
+                        isActive: true
+                    },
+                    {
+                        title: "Graphic Design Fundamentals",
+                        description: "Photoshop, Illustrator, and design theory",
+                        category: "graphic-design",
+                        price: 39.99,
+                        lessons: 7,
+                        isActive: true
+                    },
+                    {
+                        title: "Social Media Advertising",
+                        description: "Facebook, Instagram, and Twitter ads",
+                        category: "social-ads",
+                        price: 34.99,
+                        lessons: 4,
+                        isActive: true
+                    }
+                ];
+                
+                console.log("Creating courses...");
+                for (const course of courses) {
+                    await db.collection("courses").add({
+                        ...course,
+                        instructorId: adminUid,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                
+                console.log("✅ Courses created");
+                await auth.signOut();
+                
+                alert("✅ DEMO ACCOUNTS CREATED SUCCESSFULLY!\n\nAdmin: admin@learnpro.com / admin123\nStudent: student@example.com / student123");
+                
+            } catch (error) {
+                console.error("Error:", error);
+                if (error.code === "auth/email-already-in-use") {
+                    alert("✅ Accounts already exist! You can login now.");
+                } else {
+                    alert("Error: " + error.message);
+                }
+            }
+        };
+
+        // ============================================
+        // ✅ AUTHENTICATION
+        // ============================================
+        document.getElementById("loginForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const userDoc = await db.collection("users").doc(userCredential.user.uid).get();
+                
+                if (userDoc.exists) {
+                    const userData = userDoc.data();
+                    
+                    if (userData.role === "admin") {
+                        document.getElementById("authSection").classList.add("hidden");
+                        document.getElementById("adminDashboard").classList.remove("hidden");
+                        document.getElementById("adminName").textContent = userData.name;
+                        loadAdminOverview();
+                    } else {
+                        document.getElementById("authSection").classList.add("hidden");
+                        document.getElementById("studentDashboard").classList.remove("hidden");
+                        document.getElementById("studentName").textContent = userData.name;
+                        loadStudentCourses();
+                    }
+                }
+            } catch (error) {
+                alert("Login failed: " + error.message);
+            }
+        });
+
+        function logout() {
+            auth.signOut();
+            document.getElementById("adminDashboard").classList.add("hidden");
+            document.getElementById("studentDashboard").classList.add("hidden");
+            document.getElementById("authSection").classList.remove("hidden");
+        }
+
+        // ============================================
+        // ✅ ADMIN FUNCTIONS
+        // ============================================
+        async function loadAdminOverview() {
+            try {
+                // Count students
+                const students = await db.collection("users").where("role", "==", "student").get();
+                document.getElementById("totalStudents").textContent = students.size;
+                
+                // Count pending payments
+                const payments = await db.collection("payments").where("status", "==", "pending").get();
+                document.getElementById("pendingPayments").textContent = payments.size;
+                
+                // Count courses
+                const courses = await db.collection("courses").get();
+                document.getElementById("totalCourses").textContent = courses.size;
+                
+                // Count live sessions
+                const liveSessions = await db.collection("liveSessions").where("isActive", "==", true).get();
+                document.getElementById("liveSessions").textContent = liveSessions.size;
+                
+            } catch (error) {
+                console.error("Error loading overview:", error);
+            }
+        }
+
+        async function loadAdminCourses() {
+            const coursesList = document.getElementById("coursesList");
+            coursesList.innerHTML = "<p>Loading courses...</p>";
+            
+            try {
+                const snapshot = await db.collection("courses").get();
+                coursesList.innerHTML = "";
+                
+                if (snapshot.empty) {
+                    coursesList.innerHTML = "<p>No courses found. Create your first course!</p>";
+                    return;
+                }
+                
+                snapshot.forEach(doc => {
+                    const course = doc.data();
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    card.style.marginBottom = "10px";
+                    card.innerHTML = `
+                        <h3>${course.title}</h3>
+                        <p>${course.description}</p>
+                        <p><strong>Category:</strong> ${course.category}</p>
+                        <p><strong>Price:</strong> $${course.price}</p>
+                        <button onclick="deleteCourse('${doc.id}')" class="btn btn-danger" style="margin-top: 10px;">Delete</button>
+                    `;
+                    coursesList.appendChild(card);
+                });
+            } catch (error) {
+                coursesList.innerHTML = "<p>Error loading courses: " + error.message + "</p>";
+            }
+        }
+
+        async function loadAdminStudents() {
+            const tbody = document.querySelector("#studentsTable tbody");
+            tbody.innerHTML = "";
+            
+            try {
+                const snapshot = await db.collection("users").where("role", "==", "student").get();
+                
+                snapshot.forEach(doc => {
+                    const student = doc.data();
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${student.name}</td>
+                        <td>${student.email}</td>
+                        <td><span class="badge ${student.approved ? 'badge-success' : 'badge-warning'}">
+                            ${student.approved ? 'Approved' : 'Pending'}
+                        </span></td>
+                        <td>
+                            <button onclick="approveStudent('${doc.id}')" class="btn btn-success btn-sm">
+                                ${student.approved ? 'Revoke' : 'Approve'}
+                            </button>
+                        </td>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error loading students:", error);
+            }
+        }
+
+        async function loadAdminPayments() {
+            const tbody = document.querySelector("#paymentsTable tbody");
+            tbody.innerHTML = "";
+            
+            try {
+                const snapshot = await db.collection("payments").get();
+                
+                for (const doc of snapshot.docs) {
+                    const payment = doc.data();
+                    const studentDoc = await db.collection("users").doc(payment.studentId).get();
+                    const student = studentDoc.data();
+                    
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${student?.name || "Unknown"}</td>
+                        <td>$${payment.amount}</td>
+                        <td><span class="badge ${payment.status === 'approved' ? 'badge-success' : payment.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">
+                            ${payment.status}
+                        </span></td>
+                        <td>
+                            ${payment.status === 'pending' ? `
+                                <button onclick="updatePayment('${doc.id}', 'approved')" class="btn btn-success btn-sm">Approve</button>
+                                <button onclick="updatePayment('${doc.id}', 'rejected')" class="btn btn-danger btn-sm">Reject</button>
+                            ` : ''}
+                        </td>
+                    `;
+                }
+            } catch (error) {
+                console.error("Error loading payments:", error);
+            }
+        }
+
+        async function approveStudent(studentId) {
+            try {
+                const studentDoc = await db.collection("users").doc(studentId).get();
+                const current = studentDoc.data().approved || false;
+                
+                await db.collection("users").doc(studentId).update({
+                    approved: !current
+                });
+                
+                alert(`Student ${!current ? 'approved' : 'approval revoked'}!`);
+                loadAdminStudents();
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        }
+
+        async function updatePayment(paymentId, status) {
+            try {
+                await db.collection("payments").doc(paymentId).update({
+                    status: status,
+                    reviewedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                alert(`Payment ${status}!`);
+                loadAdminPayments();
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        }
+
+        async function deleteCourse(courseId) {
+            if (confirm("Are you sure you want to delete this course?")) {
+                try {
+                    await db.collection("courses").doc(courseId).delete();
+                    alert("Course deleted!");
+                    loadAdminCourses();
+                } catch (error) {
+                    alert("Error: " + error.message);
+                }
+            }
+        }
+
+        // ============================================
+        // ✅ COURSE MANAGEMENT
+        // ============================================
+        function showCourseForm() {
+            document.getElementById("courseModal").classList.remove("hidden");
+        }
+
+        function hideCourseModal() {
+            document.getElementById("courseModal").classList.add("hidden");
+            document.getElementById("courseForm").reset();
+        }
+
+        document.getElementById("courseForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            
+            const courseData = {
+                title: document.getElementById("courseTitle").value,
+                description: document.getElementById("courseDescription").value,
+                category: document.getElementById("courseCategory").value,
+                price: parseFloat(document.getElementById("coursePrice").value),
+                instructorId: auth.currentUser.uid,
+                isActive: true,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            try {
+                await db.collection("courses").add(courseData);
+                alert("Course created successfully!");
+                hideCourseModal();
+                loadAdminCourses();
+            } catch (error) {
+                alert("Error creating course: " + error.message);
+            }
+        });
+
+        // ============================================
+        // ✅ STUDENT FUNCTIONS
+        // ============================================
+        async function loadStudentCourses() {
+            const container = document.getElementById("studentCoursesList");
+            container.innerHTML = "<p>Loading courses...</p>";
+            
+            try {
+                const snapshot = await db.collection("courses").where("isActive", "==", true).get();
+                container.innerHTML = "";
+                
+                snapshot.forEach(doc => {
+                    const course = doc.data();
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    card.innerHTML = `
+                        <h3>${course.title}</h3>
+                        <p>${course.description}</p>
+                        <p><strong>Price:</strong> $${course.price}</p>
+                        <button onclick="enrollInCourse('${doc.id}')" class="btn">Enroll Now</button>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                container.innerHTML = "<p>Error loading courses: " + error.message + "</p>";
+            }
+        }
+
+        async function enrollInCourse(courseId) {
+            try {
+                // Check if already enrolled
+                const enrollment = await db.collection("enrollments")
+                    .where("studentId", "==", auth.currentUser.uid)
+                    .where("courseId", "==", courseId)
+                    .get();
+                
+                if (!enrollment.empty) {
+                    alert("You are already enrolled in this course!");
+                    return;
+                }
+                
+                await db.collection("enrollments").add({
+                    studentId: auth.currentUser.uid,
+                    courseId: courseId,
+                    enrolledAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    progress: 0
+                });
+                
+                alert("Successfully enrolled in course!");
+            } catch (error) {
+                alert("Error enrolling: " + error.message);
+            }
+        }
+
+        // ============================================
+        // ✅ PAYMENT SUBMISSION
+        // ============================================
+        document.getElementById("paymentForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            
+            const courseId = document.getElementById("paymentCourse").value;
+            const transactionId = document.getElementById("transactionId").value;
+            const proofFile = document.getElementById("paymentProof").files[0];
+            
+            if (!courseId) {
+                alert("Please select a course");
+                return;
+            }
+            
+            if (!proofFile) {
+                alert("Please upload payment proof");
+                return;
+            }
+            
+            try {
+                // Upload proof to storage
+                const storageRef = storage.ref(`payments/${auth.currentUser.uid}/${Date.now()}_${proofFile.name}`);
+                await storageRef.put(proofFile);
+                const proofUrl = await storageRef.getDownloadURL();
+                
+                // Save payment record
+                await db.collection("payments").add({
+                    studentId: auth.currentUser.uid,
+                    courseId: courseId,
+                    amount: 49.99,
+                    transactionId: transactionId,
+                    proofUrl: proofUrl,
+                    status: "pending",
+                    submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                alert("Payment submitted successfully! Waiting for admin approval.");
+                document.getElementById("paymentForm").reset();
+            } catch (error) {
+                alert("Error submitting payment: " + error.message);
+            }
+        });
+
+        // ============================================
+        // ✅ PAGE NAVIGATION
+        // ============================================
+        function showAdminPage(page) {
+            // Hide all pages
+            document.getElementById("adminOverview").classList.add("hidden");
+            document.getElementById("adminCourses").classList.add("hidden");
+            document.getElementById("adminStudents").classList.add("hidden");
+            document.getElementById("adminPayments").classList.add("hidden");
+            document.getElementById("adminLive").classList.add("hidden");
+            
+            // Show selected page
+            document.getElementById(`admin${page.charAt(0).toUpperCase() + page.slice(1)}`).classList.remove("hidden");
+            
+            // Load page data
+            switch(page) {
+                case "courses": loadAdminCourses(); break;
+                case "students": loadAdminStudents(); break;
+                case "payments": loadAdminPayments(); break;
+            }
+        }
+
+        function showStudentPage(page) {
+            // Hide all pages
+            document.getElementById("studentMycourses").classList.add("hidden");
+            document.getElementById("studentLive").classList.add("hidden");
+            document.getElementById("studentPayment").classList.add("hidden");
+            document.getElementById("studentProfile").classList.add("hidden");
+            
+            // Show selected page
+            document.getElementById(`student${page.charAt(0).toUpperCase() + page.slice(1)}`).classList.remove("hidden");
+        }
+
+        // ============================================
+        // ✅ LIVE STREAMING (Basic)
+        // ============================================
+        async function startLive() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById("teacherVideo").srcObject = stream;
+                
+                await db.collection("liveSessions").add({
+                    instructorId: auth.currentUser.uid,
+                    title: "Live Class",
+                    isActive: true,
+                    startedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    participants: []
+                });
+                
+                alert("Live class started! Students can now join.");
+            } catch (error) {
+                alert("Error starting live: " + error.message);
+            }
+        }
+
+        function stopLive() {
+            const video = document.getElementById("teacherVideo");
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            alert("Live class ended.");
+        }
+
+        // ============================================
+        // ✅ INITIALIZATION
+        // ============================================
+        console.log("✅ LearnPro Platform Loaded!");
+        console.log("Run createDemoAccounts() to setup demo data");
+        
+        // Auto-login for testing
+        window.demoLogin = async function() {
+            try {
+                await auth.signInWithEmailAndPassword("admin@learnpro.com", "admin123");
+                alert("Auto-login successful!");
+            } catch (error) {
+                console.log("Auto-login failed:", error.message);
+            }
+        };
+    </script>
+</body>
+</html>
